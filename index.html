@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanCheck — DJ Song Screener</title>
+<meta name="description" content="Instantly check if songs are clean, radio-edited, or explicit. Built for DJs playing schools and family events. Screen whole Serato crates and rekordbox playlists at once.">
+<meta name="theme-color" content="#0d0d14">
+<meta property="og:title" content="CleanCheck — DJ Song Screener">
+<meta property="og:description" content="Is that song clean enough for the gig? Check singles or whole crates against official catalog ratings in seconds.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
+<style>
+  :root{
+    --bg:#0d0d14; --panel:#16161f; --panel2:#1d1d29; --border:#2a2a3a;
+    --text:#eaeaf2; --muted:#8a8a9e; --accent:#7c5cff;
+    --green:#22c55e; --yellow:#eab308; --red:#ef4444; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+  header{text-align:center;margin-bottom:20px}
+  h1{font-size:1.9rem;letter-spacing:-.5px}
+  h1 .dot{color:var(--accent)}
+  header p{color:var(--muted);font-size:.9rem;margin-top:4px}
+  .tabs{display:flex;gap:8px;margin:18px 0 14px;justify-content:center}
+  .tab{flex:0 0 auto;padding:10px 22px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.95rem;font-weight:600;cursor:pointer;transition:.15s}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text],textarea{flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:13px 14px;color:var(--text);font-size:1rem;outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{width:100%;min-height:150px;resize:vertical;font-family:inherit;line-height:1.6}
+  button.go{background:var(--accent);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:1rem;padding:13px 26px;cursor:pointer;transition:.15s}
+  button.go:hover{filter:brightness(1.15)}
+  button.go:disabled{opacity:.5;cursor:default}
+  .hint{color:var(--muted);font-size:.8rem;margin-top:8px}
+  /* verdict card */
+  .verdict{margin-top:18px;border-radius:14px;padding:18px;border:1px solid var(--border);background:var(--panel2)}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:1.15rem;padding:8px 16px;border-radius:10px}
+  .badge.clean{background:rgba(34,197,94,.15);color:var(--green)}
+  .badge.editok{background:rgba(234,179,8,.15);color:var(--yellow)}
+  .badge.explicit{background:rgba(239,68,68,.15);color:var(--red)}
+  .badge.unknown{background:rgba(59,130,246,.15);color:var(--blue)}
+  .verdict .sub{color:var(--muted);font-size:.9rem;margin-top:8px;line-height:1.5}
+  .versions{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .ver{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:.9rem}
+  .ver img{width:40px;height:40px;border-radius:6px;flex:none}
+  .ver .meta{flex:1;min-width:0}
+  .ver .meta .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ver .meta .a{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{flex:none;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.5px}
+  .pill.E{background:rgba(239,68,68,.18);color:var(--red)}
+  .pill.C{background:rgba(234,179,8,.18);color:var(--yellow)}
+  .pill.OK{background:rgba(34,197,94,.18);color:var(--green)}
+  .links{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .links a{color:var(--accent);font-size:.83rem;text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 14px;transition:.15s}
+  .links a:hover{border-color:var(--accent)}
+  /* batch */
+  .progress{margin-top:14px;height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;display:none}
+  .progress .bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.9rem}
+  th{text-align:left;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.8px;padding:8px 10px;border-bottom:1px solid var(--border)}
+  td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  td .small{color:var(--muted);font-size:.78rem}
+  .summary{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .sumbox{flex:1;min-width:110px;text-align:center;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .sumbox .n{font-size:1.6rem;font-weight:800}
+  .sumbox .l{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+  .disclaimer{margin-top:22px;background:rgba(234,179,8,.07);border:1px solid rgba(234,179,8,.25);border-radius:12px;padding:14px;font-size:.82rem;color:var(--muted);line-height:1.6}
+  .disclaimer b{color:var(--yellow)}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+  .strictwrap{max-width:540px;margin:0 auto 4px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px 20px 12px}
+  .slabels{display:flex;justify-content:space-between;font-size:.88rem;font-weight:700;margin-bottom:4px}
+  .slabels span{cursor:pointer;color:var(--muted);transition:.15s}
+  .slabels span.on{color:var(--text);text-shadow:0 0 14px var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .strictdesc{text-align:center;color:var(--muted);font-size:.78rem;margin-top:6px;min-height:1.2em}
+  select{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font-size:.92rem;flex:1;min-width:220px;outline:none}
+  select:focus{border-color:var(--accent)}
+  .pv{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel2);color:var(--accent);font-size:.8rem;cursor:pointer;transition:.15s}
+  .pv:hover{border-color:var(--accent)}
+  .chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none}
+  td a.lk{color:var(--accent);text-decoration:none;font-size:.8rem}
+
+  /* ---------- v2 design pass ---------- */
+  body{
+    background:
+      radial-gradient(1000px 500px at 85% -10%, rgba(124,92,255,.14), transparent 60%),
+      radial-gradient(800px 400px at -10% 30%, rgba(236,72,153,.08), transparent 55%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  ::selection{background:rgba(124,92,255,.4)}
+  h1{font-size:2.2rem;font-weight:800}
+  h1 .dot{background:linear-gradient(135deg,#7c5cff,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{letter-spacing:.2px}
+  .panel{border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.35);border-color:rgba(255,255,255,.07)}
+  .strictwrap{box-shadow:0 8px 32px rgba(0,0,0,.25);border-color:rgba(255,255,255,.07)}
+  .tab{transition:all .18s ease}
+  .tab:hover{color:var(--text);border-color:var(--accent)}
+  .tab.active{background:linear-gradient(135deg,#7c5cff,#9333ea);box-shadow:0 4px 18px rgba(124,92,255,.4)}
+  button.go{background:linear-gradient(135deg,#7c5cff,#9333ea);box-shadow:0 4px 14px rgba(124,92,255,.3);transition:all .18s ease}
+  button.go:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,92,255,.45);filter:none}
+  button.go:active{transform:translateY(0)}
+  input[type=text]:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+  .ver{transition:all .15s ease}
+  .ver:hover{border-color:var(--accent);transform:translateX(3px)}
+  .verdict{animation:ccIn .25s ease}
+  #batchResult table{animation:ccIn .25s ease}
+  @keyframes ccIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .badge{border:1px solid transparent}
+  .badge.clean{border-color:rgba(34,197,94,.3)}
+  .badge.editok{border-color:rgba(234,179,8,.3)}
+  .badge.explicit{border-color:rgba(239,68,68,.3)}
+  .badge.unknown{border-color:rgba(59,130,246,.3)}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .sumbox{border-top:3px solid var(--border)}
+  .sumbox:nth-child(1){border-top-color:var(--green)}
+  .sumbox:nth-child(2){border-top-color:var(--yellow)}
+  .sumbox:nth-child(3){border-top-color:var(--red)}
+  .sumbox:nth-child(4){border-top-color:var(--blue)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .chip{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s}
+  .chip:hover{border-color:var(--accent);color:var(--text)}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pv{display:inline-flex;align-items:center;justify-content:center}
+  .pv:hover{background:var(--accent);color:#fff;transform:scale(1.08)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#ec4899);border:3px solid #fff;box-shadow:0 2px 10px rgba(124,92,255,.5);cursor:pointer}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red));margin:10px 0 4px}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+  .kbd{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:.72rem;font-family:monospace}
+  @media (max-width:640px){
+    h1{font-size:1.7rem}
+    .wrap{padding:16px 10px 60px}
+    .panel{padding:14px;border-radius:16px}
+    .tab{padding:9px 16px;font-size:.88rem}
+    button.go{padding:12px 18px;font-size:.92rem}
+    td,th{padding:7px 5px;font-size:.82rem}
+    .badge{font-size:.7rem!important}
+    .sumbox .n{font-size:1.25rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Clean<span class="dot">Check</span> 🎧</h1>
+    <p>Instant explicit-content screening for your setlist — powered by the Apple Music / iTunes catalog ratings</p>
+  </header>
+
+  <div class="strictwrap">
+    <div class="slabels">
+      <span id="sl0" onclick="setStrict(0)">😎 Cool Mom</span>
+      <span id="sl1" onclick="setStrict(1)">🙂 Moderate</span>
+      <span id="sl2" onclick="setStrict(2)">⛪ Church Lady</span>
+    </div>
+    <input type="range" id="strict" min="0" max="2" step="1" value="1" oninput="strictChanged()">
+    <div class="strictdesc" id="strictDesc"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabSingle" onclick="switchTab('single')">Single Song</button>
+    <button class="tab" id="tabBatch" onclick="switchTab('batch')">Batch Setlist</button>
+  </div>
+
+  <!-- SINGLE -->
+  <div class="panel" id="paneSingle">
+    <div class="row">
+      <input type="text" id="song" placeholder="Song title" autofocus>
+      <input type="text" id="artist" placeholder="Artist">
+      <button class="go" id="btnSingle" onclick="checkSingle()">Check</button>
+    </div>
+    <div class="hint">Press Enter to search · <span class="kbd">/</span> jumps here from anywhere · Song only = pick from top matches · Artist only = their top songs</div>
+    <div id="singleResult"></div>
+  </div>
+
+  <!-- BATCH -->
+  <div class="panel hidden" id="paneBatch">
+    <div class="row" style="margin-bottom:10px;align-items:center">
+      <button class="go" onclick="connectLibrary()">🔗 Connect DJ Library</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="document.getElementById('fileImport').click()">📄 Import single file</button>
+      <input type="file" id="fileImport" accept=".crate,.csv,.m3u,.m3u8,.txt,.xml" style="display:none" onchange="importFile(this.files[0])">
+      <input type="file" id="dirImport" webkitdirectory multiple style="display:none" onchange="dirFallback(this.files)">
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <select id="crateSelect" style="display:none" onchange="loadLibEntry(this.value)"></select>
+    </div>
+    <div class="hint" id="importStatus" style="margin:0 0 10px"></div>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="setlistName" placeholder="Event name (e.g. Lincoln HS Prom)">
+      <select id="savedSelect" onchange="loadSetlist(this.value)" style="display:none"></select>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="saveSetlist()">💾 Save</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border);display:none" onclick="deleteSetlist()" id="btnDelList">🗑</button>
+    </div>
+    <textarea id="batchInput" placeholder="One song per line, e.g.:&#10;Uptown Funk - Bruno Mars&#10;Levitating - Dua Lipa&#10;HUMBLE. - Kendrick Lamar"></textarea>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button class="go" id="btnBatch" onclick="checkBatch()">Check Setlist</button>
+      <label class="chk"><input type="checkbox" id="optBpm"> Fetch BPM (slower)</label>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="copyReport()" id="btnCopy" disabled>Copy Report</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="shareLink()" id="btnShare" disabled>🔗 Share Link</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="printReport()" id="btnPrint" disabled>🖨 Print Report</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="swapLines()" title="If imported lines came in as Artist - Song, flip them">⇄ Swap</button>
+      <button class="go" style="background:var(--panel2);border:1px solid var(--border)" onclick="clearBatch()" title="Clear the list and results">✕ Clear</button>
+    </div>
+    <div class="hint"><b>Connect DJ Library</b>: pick your <b>Music&nbsp;›&nbsp;_Serato_</b> folder (Serato) or a folder with a <b>rekordbox&nbsp;XML export</b> (rekordbox: File&nbsp;›&nbsp;Export&nbsp;Collection&nbsp;in&nbsp;xml&nbsp;format), then choose a crate/playlist from the dropdown. Manual format: <b>Song - Artist</b>, one per line. Checked one per ~0.4s to respect API limits.</div>
+    <div class="progress" id="prog"><div class="bar" id="progBar"></div></div>
+    <div class="summary hidden" id="summary">
+      <div class="sumbox"><div class="n" style="color:var(--green)" id="nClean">0</div><div class="l">Good to go</div></div>
+      <div class="sumbox"><div class="n" style="color:var(--yellow)" id="nEdit">0</div><div class="l">Caution</div></div>
+      <div class="sumbox"><div class="n" style="color:var(--red)" id="nExpl">0</div><div class="l">Blocked</div></div>
+      <div class="sumbox"><div class="n" style="color:var(--blue)" id="nUnk">0</div><div class="l">Not found</div></div>
+    </div>
+    <div id="batchResult"></div>
+  </div>
+
+  <div class="disclaimer">
+    <b>⚠️ School-event note:</b> "Clean edit" means a censored radio version exists — the words are bleeped/removed, but the <i>subject matter</i> may still be too suggestive for a high school dance (e.g. the clean edit of "WAP"). For anything flagged yellow, use the lyric links to give it a 10-second skim before committing. Ratings come from Apple's official catalog flags, not automated lyric scraping.
+  </div>
+</div>
+
+<script>
+/* ---------- iTunes Search via JSONP (works from file:// with no CORS issues) ---------- */
+let jsonpCounter = 0;
+function itunesJSONP(term, limit, extra) {
+  return new Promise((resolve, reject) => {
+    const cb = "__cc_cb" + (++jsonpCounter);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 10000);
+    function cleanup(){ delete window[cb]; s.remove(); clearTimeout(timer); }
+    window[cb] = data => { cleanup(); resolve(data); };
+    s.onerror = () => { cleanup(); reject(new Error("network")); };
+    s.src = "https://itunes.apple.com/search?media=music&entity=song&country=US&limit=" + limit +
+            "&term=" + encodeURIComponent(term) + (extra || "") + "&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+
+// throttled + cached + self-healing wrapper. iTunes rate-limits bursts
+// (~20 req/min), which shows up as script-load "network" errors.
+const searchCache = {};
+let lastItunesAt = 0, itunesDownUntil = 0;
+async function itunesSearch(term, limit = 25, extra = "") {
+  const key = limit + "|" + extra + "|" + term.toLowerCase();
+  if (searchCache[key]) return searchCache[key];
+  if (Date.now() < itunesDownUntil) throw new Error("itunes-cooldown");
+  const gap = lastItunesAt + 600 - Date.now();          // never faster than ~1.6 req/s
+  if (gap > 0) await new Promise(r => setTimeout(r, gap));
+  lastItunesAt = Date.now();
+  try {
+    const data = await itunesJSONP(term, limit, extra);
+    searchCache[key] = data;
+    return data;
+  } catch(e) {
+    await new Promise(r => setTimeout(r, 2500));        // one retry after a breather
+    lastItunesAt = Date.now();
+    try {
+      const data = await itunesJSONP(term, limit, extra);
+      searchCache[key] = data;
+      return data;
+    } catch(e2) {
+      itunesDownUntil = Date.now() + 60000;             // back off for 60s, Deezer covers us
+      throw new Error("itunes-unavailable");
+    }
+  }
+}
+
+// map Deezer results to iTunes shape so all verdict/rendering logic is reusable
+function deezerToItunes(dzData) {
+  return (dzData || []).map(r => {
+    const code = r.explicit_content_lyrics;
+    const flag = code === 1 ? "explicit" : code === 3 ? "cleaned" : code === 0 ? "notExplicit" : null;
+    return flag && { kind: "song", trackName: r.title, artistName: r.artist ? r.artist.name : "",
+      collectionName: r.album ? r.album.title : "", artworkUrl60: r.album ? r.album.cover_small : "",
+      trackExplicitness: flag, previewUrl: r.preview, deezerId: r.id };
+  }).filter(Boolean);
+}
+
+/* ---------- Deezer fallback (second catalog, also keyless JSONP) ---------- */
+function deezerJSONP(url) {
+  return new Promise((resolve, reject) => {
+    const cb = "__dz_cb" + (++jsonpCounter);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 10000);
+    function cleanup(){ delete window[cb]; s.remove(); clearTimeout(timer); }
+    window[cb] = data => { cleanup(); resolve(data); };
+    s.onerror = () => { cleanup(); reject(new Error("network")); };
+    s.src = url + (url.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+async function deezerSearch(term) {
+  const key = "dz|" + term.toLowerCase();
+  if (searchCache[key]) return searchCache[key];
+  const data = await deezerJSONP("https://api.deezer.com/search?limit=25&q=" + encodeURIComponent(term));
+  searchCache[key] = data;
+  return data;
+}
+// one extra call per track, so BPM is opt-in
+async function fetchBpm(song, artist, best) {
+  try {
+    let id = best && best.deezerId;
+    if (!id) {
+      const dz = await deezerSearch(song + " " + artist);
+      const ts = (dz.data || []).filter(r => !JUNK.test(r.title || "") &&
+        (!artist || artistMatches(artist, ((r.artist && r.artist.name) || "") + " " + (r.title || ""))));
+      if (!ts.length) return null;
+      id = ts[0].id;
+    }
+    const d = await deezerJSONP("https://api.deezer.com/track/" + id);
+    return d.bpm > 0 ? Math.round(d.bpm) : null;
+  } catch(e) { return null; }
+}
+
+/* ---------- verdict logic ---------- */
+const JUNK = /karaoke|instrumental|originally performed|made popular|in the style of|tribute|8[\s-]?bit|emulation|lullaby|music box|workout remix|marching band/i;
+
+// strip DJ-pool filename noise before searching: "01 Song (Clean) [Intro]" -> "Song"
+function cleanTitle(t) {
+  return (t || "")
+    .replace(/_+/g, " ")
+    .replace(/^\d{1,3}[\s._-]+/, "")
+    .replace(/^\d{1,2}[AB]\s*[-–]\s*\d{2,3}\s*[-–]\s*/i, "")   // camelot key/BPM prefix "8A - 128 -"
+    .replace(/[\(\[]\s*(clean|dirty|explicit|intro(\s*[-+ ]\s*outro)?|outro|quick\s*hit(ter)?|radio\s*edit|club\s*(mix|edit)|extended(\s*mix)?|main|short\s*edit|super\s*clean|acap\w*|transition|redrum|re-?drum|segue|hype|snip(pet)?|dj\s*edit|v\d+)\s*[\)\]]/gi, "")
+    .replace(/\b(clean|dirty)\b\s*$/i, "")
+    .replace(/\s{2,}/g, " ").trim();
+}
+
+// fuzzy artist match: half of the query's meaningful tokens must appear
+function artistMatches(query, candidate) {
+  const norm = s => (s || "").toLowerCase().replace(/[&+]/g, " and ").replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
+  const q = norm(query).replace(/\b(the|feat|featuring|ft|dj|vs|and|x)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (!q) return true;
+  const cand = norm(candidate);
+  const qt = q.split(" ").filter(Boolean);
+  const hits = qt.filter(t => cand.includes(t)).length;
+  return hits >= Math.max(1, Math.ceil(qt.length / 2));
+}
+function analyze(results, songQuery, artistQuery, requireTitle) {
+  // drop karaoke/instrumental/cover junk — these are always "clean" and cause
+  // dangerous false negatives when the explicit original doesn't rank
+  let songs = results.filter(r => r.kind === "song" &&
+    !JUNK.test(r.trackName || "") && !JUNK.test(r.collectionName || "") && !JUNK.test(r.artistName || ""));
+  // if artist given, REQUIRE an artist match (fuzzy, incl. feat. credits).
+  // Judging random covers as "clean" is worse than saying "not found".
+  if (artistQuery) {
+    songs = songs.filter(r => artistMatches(artistQuery, (r.artistName || "") + " " + (r.trackName || "")));
+  }
+  // prefer title matches (required for low-confidence passes like swapped roles)
+  if (songQuery) {
+    const sq = songQuery.toLowerCase().replace(/[^\w\s]/g, "");
+    const m = songs.filter(r => (r.trackName || "").toLowerCase().replace(/[^\w\s]/g, "").includes(sq));
+    if (m.length) songs = m;
+    else if (requireTitle) return { verdict: "unknown", songs: [] };
+  }
+  songs = songs.slice(0, 8);
+  if (!songs.length) return { verdict: "unknown", songs: [] };
+
+  const has = f => songs.some(r => r.trackExplicitness === f);
+  const explicit = has("explicit"), cleaned = has("cleaned"), notExpl = has("notExplicit");
+
+  let verdict;
+  if (!explicit && !cleaned) verdict = "clean";               // every version is not explicit
+  else if (cleaned || notExpl) verdict = "editok";            // explicit original, but a clean edit exists
+  else verdict = "explicit";                                  // explicit versions only
+  return { verdict, songs };
+}
+
+const VERDICT_UI = {
+  clean:    { cls:"clean",    icon:"✅", label:"CLEAN",                   sub:"Every catalog version is rated non-explicit. Good to go." },
+  editok:   { cls:"editok",   icon:"⚠️", label:"EXPLICIT — CLEAN EDIT EXISTS", sub:"The original is explicit, but a clean/radio edit is in the catalog. Make sure you play the CLEAN version — and skim the lyrics if the topic might still be too spicy for a school event." },
+  explicit: { cls:"explicit", icon:"⛔", label:"EXPLICIT ONLY",           sub:"Only explicit versions found — no clean edit in the catalog. Skip it or find an official radio edit elsewhere." },
+  unknown:  { cls:"unknown",  icon:"❓", label:"NOT FOUND — VERIFY MANUALLY", sub:"No trustworthy match by this artist (covers/karaoke versions are ignored). The song may be off-catalog. Do NOT assume it's clean — check the lyrics with the links below." }
+};
+
+const PILL = { explicit:["E","EXPLICIT"], cleaned:["C","CLEAN EDIT"], notExplicit:["OK","CLEAN"] };
+
+/* ---------- strictness (Cool Mom → Church Lady) ---------- */
+const STRICT_META = [
+  "Chill setting: radio edits are fine — only songs with no clean version get blocked.",
+  "Balanced: clean edits pass with a caution — skim lyrics for suggestive themes.",
+  "Strictest: only songs that never had an explicit version pass. School-admin safe."
+];
+function strictLevel(){ return +document.getElementById("strict").value; }
+function setStrict(v){ document.getElementById("strict").value = v; strictChanged(); }
+function strictChanged(){
+  const s = strictLevel();
+  for (let i = 0; i < 3; i++) document.getElementById("sl"+i).classList.toggle("on", i === s);
+  document.getElementById("strictDesc").textContent = STRICT_META[s];
+  renderSingle(); renderBatch();
+}
+// re-grade a base verdict for the current strictness level
+function dispUI(verdict){
+  const s = strictLevel(), base = VERDICT_UI[verdict];
+  if (verdict === "editok") {
+    if (s === 0) return { cls:"clean", icon:"✅", label:"OK — PLAY THE CLEAN EDIT",
+      sub:"The original is explicit, but a clean/radio edit exists and that's fine at this setting. Just make sure the file in your crate IS the clean version." };
+    if (s === 2) return { cls:"explicit", icon:"⛔", label:"BLOCKED — EXPLICIT ORIGINAL EXISTS",
+      sub:"A clean edit exists, but at Church Lady strictness any song with an explicit original is out — the crowd sings the real words anyway." };
+  }
+  if (verdict === "clean" && s === 2) return { ...base,
+    sub:"Every catalog version is rated non-explicit. Still worth a lyric skim — ratings don't catch suggestive themes." };
+  if (verdict === "unknown" && s === 2) return { ...base, label:"NOT FOUND — DO NOT PLAY UNTIL VERIFIED" };
+  return base;
+}
+
+function lyricLinks(song, artist) {
+  const q = encodeURIComponent((song + " " + artist).trim());
+  return `<div class="links">
+    <a target="_blank" href="https://genius.com/search?q=${q}">🔍 Genius lyrics</a>
+    <a target="_blank" href="https://search.azlyrics.com/search.php?q=${q}">🔍 AZLyrics</a>
+    <a target="_blank" href="https://www.songlyrics.com/index.php?section=search&searchW=${q}&submit=Search">🔍 SongLyrics</a>
+    <a target="_blank" href="https://www.youtube.com/results?search_query=${q}+clean+version">▶️ YouTube clean ver.</a>
+  </div>`;
+}
+
+function versionRows(songs) {
+  return songs.map(r => {
+    const p = PILL[r.trackExplicitness] || ["OK","?"];
+    const pv = r.previewUrl || r.preview;
+    return `<div class="ver">
+      <img src="${r.artworkUrl60 || ""}" alt="" onerror="this.style.display='none'">
+      <div class="meta"><div class="t">${esc(r.trackName)}</div><div class="a">${esc(r.artistName)} · ${esc(r.collectionName || "")}</div></div>
+      ${pv ? `<button class="pv" title="30s preview" onclick="togglePreview('${encodeURI(pv)}', this)">▶</button>` : ""}
+      <span class="pill ${p[0]}">${p[1]}</span>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 30s preview player ---------- */
+let ccAudio = null, ccBtn = null;
+function togglePreview(url, btn) {
+  if (ccAudio && ccBtn === btn && !ccAudio.paused) { ccAudio.pause(); btn.textContent = "▶"; return; }
+  if (ccAudio) { ccAudio.pause(); if (ccBtn) ccBtn.textContent = "▶"; }
+  ccAudio = new Audio(url); ccBtn = btn;
+  ccAudio.play().catch(() => { btn.textContent = "✕"; });
+  btn.textContent = "⏸";
+  ccAudio.onended = () => { btn.textContent = "▶"; };
+}
+
+function esc(s){ return (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- single ---------- */
+function verdictOf(tracks) {
+  const has = f => tracks.some(r => r.trackExplicitness === f);
+  if (!has("explicit") && !has("cleaned")) return "clean";
+  if (has("cleaned") || has("notExplicit")) return "editok";
+  return "explicit";
+}
+
+const state = { single: null, batch: null };
+
+// group title-only results by artist so the user can pick the right one
+function renderArtistGroups(results, songQuery) {
+  let songs = results.filter(r => r.kind === "song" &&
+    !JUNK.test(r.trackName || "") && !JUNK.test(r.collectionName || "") && !JUNK.test(r.artistName || ""));
+  const sq = songQuery.toLowerCase().replace(/[^\w\s]/g, "");
+  const m = songs.filter(r => (r.trackName || "").toLowerCase().replace(/[^\w\s]/g, "").includes(sq));
+  if (m.length) songs = m;
+  const groups = [];
+  const byArtist = {};
+  for (const r of songs) {                         // iTunes returns by relevance/popularity
+    const k = (r.artistName || "").toLowerCase();
+    if (!byArtist[k]) { byArtist[k] = { artist: r.artistName, tracks: [] }; groups.push(byArtist[k]); }
+    byArtist[k].tracks.push(r);
+  }
+  if (!groups.length) return null;
+  return groups.slice(0, 6).map(g => {
+    const v = verdictOf(g.tracks), ui = dispUI(v), t = g.tracks[0];
+    const pv = t.previewUrl || t.preview;
+    return `<div class="ver" style="cursor:pointer" onclick="pickArtist('${esc(g.artist).replace(/'/g, "\\'")}')" title="Click for full check on this artist">
+      <img src="${t.artworkUrl60 || ""}" alt="" onerror="this.style.display='none'">
+      <div class="meta"><div class="t">${esc(t.trackName)}</div><div class="a">${esc(g.artist)} · ${g.tracks.length} version${g.tracks.length > 1 ? "s" : ""}</div></div>
+      ${pv ? `<button class="pv" title="30s preview" onclick="event.stopPropagation();togglePreview('${encodeURI(pv)}', this)">▶</button>` : ""}
+      <span class="badge ${ui.cls}" style="font-size:.72rem;padding:4px 10px">${ui.icon} ${ui.label}</span>
+    </div>`;
+  }).join("");
+}
+
+function pickArtist(artist) {
+  document.getElementById("artist").value = artist;
+  checkSingle();
+}
+function pickSong(title) {
+  document.getElementById("song").value = title;
+  checkSingle();
+}
+
+// dedupe key: "Levitating (feat. DaBaby) [Remix]" -> "levitating"
+function baseTitle(t) {
+  return (t || "").toLowerCase()
+    .replace(/\((feat|ft|with)[^)]*\)/g, "")
+    .replace(/\[[^\]]*\]/g, "").replace(/\([^)]*\)/g, "")
+    .replace(/[^\w\s]/g, "").replace(/\s+/g, " ").trim();
+}
+
+// artist-only search: their songs ranked by popularity, deduped by title
+function renderTopSongs(results, artist) {
+  let songs = results.filter(r => r.kind === "song" &&
+    !JUNK.test(r.trackName || "") && !JUNK.test(r.collectionName || "") && !JUNK.test(r.artistName || "") &&
+    artistMatches(artist, r.artistName || ""));
+  const groups = [], byKey = {};
+  for (const r of songs) {
+    const k = baseTitle(r.trackName);
+    if (!k) continue;
+    if (!byKey[k]) { byKey[k] = { title: r.trackName, tracks: [] }; groups.push(byKey[k]); }
+    byKey[k].tracks.push(r);
+  }
+  if (!groups.length) return null;
+  return groups.slice(0, 12).map(g => {
+    const v = verdictOf(g.tracks), ui = dispUI(v), t = g.tracks[0];
+    const pv = t.previewUrl || t.preview;
+    return `<div class="ver" style="cursor:pointer" onclick="pickSong('${esc(t.trackName).replace(/'/g, "\\'")}')" title="Click for the full version check">
+      <img src="${t.artworkUrl60 || ""}" alt="" onerror="this.style.display='none'">
+      <div class="meta"><div class="t">${esc(t.trackName)}</div><div class="a">${esc(t.artistName)} · ${esc(t.collectionName || "")}</div></div>
+      ${pv ? `<button class="pv" title="30s preview" onclick="event.stopPropagation();togglePreview('${encodeURI(pv)}', this)">▶</button>` : ""}
+      <span class="badge ${ui.cls}" style="font-size:.72rem;padding:4px 10px">${ui.icon} ${ui.label}</span>
+    </div>`;
+  }).join("");
+}
+
+async function checkSingle() {
+  const song = cleanTitle(document.getElementById("song").value.trim());
+  const artist = document.getElementById("artist").value.trim();
+  if (!song && !artist) return;
+  const btn = document.getElementById("btnSingle");
+  const out = document.getElementById("singleResult");
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try {
+    const data = !song
+      ? await itunesSearch(artist, 50, "&attribute=artistTerm")   // artist only: top songs
+      : await itunesSearch(song + " " + artist, artist ? 25 : 50);
+    state.single = { song, artist, results: data.results, viaDeezer: false };
+    renderSingle();
+  } catch(e) {
+    // iTunes rate-limited or down — fall back to Deezer so the show goes on
+    try {
+      const dz = await deezerSearch(song + " " + artist);
+      state.single = { song, artist, results: deezerToItunes(dz.data), viaDeezer: true };
+      renderSingle();
+    } catch(e2) {
+      out.innerHTML = `<div class="verdict"><span class="badge unknown">❓ CATALOGS UNREACHABLE</span>
+        <div class="sub">Couldn't reach iTunes or Deezer. If you just ran a big batch, iTunes may have rate-limited you — that clears in a minute or two and the app now auto-throttles to avoid it. Otherwise, check your internet connection.</div></div>`;
+    }
+  }
+  btn.disabled = false; btn.textContent = "Check";
+}
+
+function renderSingle() {
+  if (!state.single) return;
+  const { song, artist, results, viaDeezer } = state.single;
+  const out = document.getElementById("singleResult");
+  const dzNote = viaDeezer ? `<div class="sub" style="margin-top:10px">ℹ️ iTunes is temporarily unavailable (likely rate-limited) — this result came from Deezer's catalog instead.</div>` : "";
+  if (!song && artist) {
+    // artist only: top songs list
+    const list = renderTopSongs(results, artist);
+    out.innerHTML = list
+      ? `<div class="verdict">
+          <div class="sub" style="margin:0 0 12px"><b style="color:var(--text)">Top songs by ${esc(artist)}</b> — most popular first, graded at the current strictness. Click one for the full version check.</div>
+          <div class="versions">${list}</div>
+          ${dzNote}
+          ${lyricLinks("", artist)}
+        </div>`
+      : `<div class="verdict"><span class="badge unknown">❓ NO SONGS FOUND</span><div class="sub">No catalog tracks matched “${esc(artist)}”. Check the spelling, or try adding a song title.</div>${dzNote}</div>`;
+    return;
+  }
+  if (!artist) {
+    // no artist: list the most relevant matches, one row per artist, each with its own verdict
+    const list = renderArtistGroups(results, song);
+    const u = dispUI("unknown");
+    out.innerHTML = list
+      ? `<div class="verdict">
+          <div class="sub" style="margin:0 0 12px"><b style="color:var(--text)">Top matches for “${esc(song)}”</b> — most relevant first. Click one to lock in the artist and see every version.</div>
+          <div class="versions">${list}</div>
+          ${dzNote}
+          ${lyricLinks(song, "")}
+        </div>`
+      : `<div class="verdict"><span class="badge unknown">❓ ${u.label}</span><div class="sub">${u.sub}</div>${dzNote}${lyricLinks(song, "")}</div>`;
+  } else {
+    const { verdict, songs } = analyze(results, song, artist);
+    const ui = dispUI(verdict);
+    out.innerHTML = `<div class="verdict">
+      <span class="badge ${ui.cls}">${ui.icon} ${ui.label}</span>
+      <div class="sub">${ui.sub}</div>
+      ${songs.length ? `<div class="versions">${versionRows(songs)}</div>` : ""}
+      ${dzNote}
+      ${lyricLinks(song, artist)}
+    </div>`;
+  }
+}
+
+/* ---------- batch ---------- */
+let lastReport = "";
+
+/* ---------- multi-pass track check (used by batch) ---------- */
+function analyzeDeezer(results, song, artist, requireTitle) {
+  let ts = (results || []).filter(r =>
+    !JUNK.test(r.title || "") && !JUNK.test((r.artist && r.artist.name) || "") && !JUNK.test((r.album && r.album.title) || ""));
+  if (artist) ts = ts.filter(r => artistMatches(artist, ((r.artist && r.artist.name) || "") + " " + (r.title || "")));
+  const sq = song.toLowerCase().replace(/[^\w\s]/g, "");
+  const m = ts.filter(r => (r.title || "").toLowerCase().replace(/[^\w\s]/g, "").includes(sq));
+  if (m.length) ts = m;
+  else if (requireTitle) return { verdict: "unknown", best: null };
+  if (!ts.length) return { verdict: "unknown", best: null };
+  // explicit_content_lyrics: 0 clean, 1 explicit, 3 edited(clean edit), 2/6/7 unknown
+  const codes = ts.map(r => r.explicit_content_lyrics);
+  const has1 = codes.includes(1), has3 = codes.includes(3), has0 = codes.includes(0);
+  let verdict;
+  if (!has1 && !has3) verdict = has0 ? "clean" : "unknown";
+  else if (has1 && !has3 && !has0) verdict = "explicit";
+  else verdict = "editok";
+  const t = ts[0];
+  return { verdict, best: { trackName: t.title, artistName: t.artist ? t.artist.name : "", previewUrl: t.preview, deezerId: t.id } };
+}
+
+// title-only best guess: most relevant artist group for this title
+function bestTitleGroup(results, song) {
+  let songs = results.filter(r => r.kind === "song" &&
+    !JUNK.test(r.trackName || "") && !JUNK.test(r.collectionName || "") && !JUNK.test(r.artistName || ""));
+  const sq = song.toLowerCase().replace(/[^\w\s]/g, "");
+  songs = songs.filter(r => (r.trackName || "").toLowerCase().replace(/[^\w\s]/g, "").includes(sq));
+  if (!songs.length) return null;
+  const topArtist = songs[0].artistName;
+  return { artist: topArtist, tracks: songs.filter(r => r.artistName === topArtist) };
+}
+
+async function checkTrack(rawSong, rawArtist) {
+  const song = cleanTitle(rawSong), artist = cleanTitle(rawArtist || "");
+  let data = { results: [] };
+  // pass 1: iTunes, strict artist match
+  try { data = await itunesSearch(song + " " + artist); } catch(e) {}
+  let r = analyze(data.results, song, artist);
+  if (r.verdict !== "unknown") return { verdict: r.verdict, best: r.songs[0], via: "" };
+  // pass 2: Deezer (independent catalog — catches tracks missing from iTunes)
+  let dz = null;
+  try {
+    dz = await deezerSearch(song + " " + artist);
+    const dr = analyzeDeezer(dz.data, song, artist);
+    if (dr.verdict !== "unknown") return { verdict: dr.verdict, best: dr.best, via: "via Deezer" };
+  } catch(e) {}
+  // pass 3: roles swapped (filename may have been Title - Artist reversed).
+  // Title match is REQUIRED here — a loose swap match against covers is how
+  // explicit tracks sneak through as clean.
+  if (artist) {
+    r = analyze(data.results, artist, song, true);
+    if (r.verdict !== "unknown") return { verdict: r.verdict, best: r.songs[0], via: "matched with title/artist swapped — verify", guess: true };
+    if (dz) {
+      const dr2 = analyzeDeezer(dz.data, artist, song, true);
+      if (dr2.verdict !== "unknown") return { verdict: dr2.verdict, best: dr2.best, via: "via Deezer, title/artist swapped — verify", guess: true };
+    }
+  }
+  // pass 4: title-only best guess — flagged so you can eyeball the artist
+  try {
+    const d2 = await itunesSearch(song, 50);
+    const g = bestTitleGroup(d2.results, song);
+    if (g) return { verdict: verdictOf(g.tracks), best: g.tracks[0], via: "best guess — verify artist: " + g.artist, guess: true };
+  } catch(e) {}
+  return { verdict: "unknown", best: null, via: "" };
+}
+
+function parseLine(line) {
+  line = line.replace(/^\s*\d+[\.\)]\s*/, "").trim(); // strip "1." numbering
+  if (!line) return null;
+  let song = line, artist = "";
+  const by = line.split(/\s+by\s+/i);
+  if (by.length === 2) { song = by[0]; artist = by[1]; }
+  else {
+    const dash = line.split(/\s+[-–—]\s+/);
+    if (dash.length >= 2) { song = dash[0]; artist = dash.slice(1).join(" "); }
+  }
+  return { song: song.trim(), artist: artist.trim(), raw: line };
+}
+
+async function checkBatch() {
+  const lines = document.getElementById("batchInput").value.split("\n").map(parseLine).filter(Boolean);
+  if (!lines.length) return;
+  const btn = document.getElementById("btnBatch");
+  btn.disabled = true;
+  const prog = document.getElementById("prog"), bar = document.getElementById("progBar");
+  prog.style.display = "block"; bar.style.width = "0%";
+  state.batch = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i];
+    let res = { verdict: "unknown", best: null, via: "" };
+    try { res = await checkTrack(L.song, L.artist); } catch(e) {}
+    let bpm = null;
+    if (document.getElementById("optBpm").checked && res.verdict !== "unknown")
+      bpm = await fetchBpm(cleanTitle(L.song), L.artist, res.best);
+    state.batch.push({ L, verdict: res.verdict, best: res.best, via: res.via, guess: res.guess, bpm });
+    renderBatch();
+    bar.style.width = Math.round((i+1)/lines.length*100) + "%";
+    if (i < lines.length - 1) await new Promise(r => setTimeout(r, 400));
+  }
+  document.getElementById("btnCopy").disabled = false;
+  btn.disabled = false;
+}
+
+function setBatchFilter(f) { state.filter = f; renderBatch(); }
+
+function renderBatch() {
+  if (!state.batch || !state.batch.length) return;
+  const counts = { clean:0, editok:0, explicit:0, unknown:0 };
+  const rows = [], reportLines = [];
+  const showBpm = state.batch.some(x => x.bpm);
+  const filter = state.filter || "all";
+  for (const { L, verdict, best, via, guess, bpm } of state.batch) {
+    const ui = dispUI(verdict);
+    // a guessed match never counts as fully "good to go" in the summary
+    const eff = guess && ui.cls === "clean" ? "editok" : ui.cls;
+    counts[eff]++;
+    reportLines.push(`${ui.icon} ${ui.label.padEnd(34)}${bpm ? String(bpm).padEnd(5) : ""} ${L.raw}${guess ? "   [" + via + "]" : ""}`);
+    if (filter !== "all" && eff !== filter) continue;
+    const q = encodeURIComponent((L.song + " " + L.artist).trim());
+    const note = via ? `<div class="small" style="color:var(--${guess ? "yellow" : "muted"})">${guess ? "⚠ " : ""}${esc(via)}</div>` : "";
+    const pv = best && best.previewUrl;
+    rows.push(`<tr>
+      <td><b>${esc(L.song)}</b><div class="small">${esc(L.artist || (best ? best.artistName : ""))}</div>${note}</td>
+      ${showBpm ? `<td>${bpm || "—"}</td>` : ""}
+      <td><span class="badge ${ui.cls}" style="font-size:.78rem;padding:5px 10px">${ui.icon} ${ui.label}</span></td>
+      <td style="white-space:nowrap">${pv ? `<button class="pv" title="30s preview" onclick="togglePreview('${encodeURI(pv)}', this)">▶</button> ` : ""}<a class="lk" target="_blank" href="https://genius.com/search?q=${q}">lyrics ↗</a></td>
+    </tr>`);
+  }
+  const chip = (f, label, n) =>
+    `<button class="chip ${filter === f ? "active" : ""}" onclick="setBatchFilter('${f}')">${label} ${n}</button>`;
+  const chips = `<div class="chips">${chip("all","All",state.batch.length)}${chip("clean","✅ Good",counts.clean)}${chip("editok","⚠️ Caution",counts.editok)}${chip("explicit","⛔ Blocked",counts.explicit)}${chip("unknown","❓ Unverified",counts.unknown)}</div>`;
+  document.getElementById("batchResult").innerHTML = chips +
+    (rows.length
+      ? `<table><tr><th>Song</th>${showBpm ? "<th>BPM</th>" : ""}<th>Verdict</th><th></th></tr>${rows.join("")}</table>`
+      : `<div class="hint" style="margin-top:14px">Nothing in this category.</div>`);
+  document.getElementById("btnShare").disabled = false;
+  document.getElementById("btnPrint").disabled = false;
+  document.getElementById("summary").classList.remove("hidden");
+  document.getElementById("nClean").textContent = counts.clean;
+  document.getElementById("nEdit").textContent = counts.editok;
+  document.getElementById("nExpl").textContent = counts.explicit;
+  document.getElementById("nUnk").textContent = counts.unknown;
+  const level = ["Cool Mom","Moderate","Church Lady"][strictLevel()];
+  lastReport = `CleanCheck report (${level} strictness) — ` + new Date().toLocaleString() + "\n\n" + reportLines.join("\n");
+}
+
+/* ---------- Serato / rekordbox library connect ---------- */
+let LIB = [];   // [{label, load: async () => string[]}]
+
+function setImportStatus(msg) { document.getElementById("importStatus").innerHTML = msg; }
+
+function appendLines(lines, srcLabel) {
+  lines = (lines || []).filter(Boolean);
+  if (!lines.length) { setImportStatus("No tracks found in " + esc(srcLabel)); return; }
+  const ta = document.getElementById("batchInput");
+  ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + lines.join("\n");
+  setImportStatus("✓ Loaded <b>" + lines.length + "</b> tracks from " + esc(srcLabel) + " — review, then <b>Check Setlist</b>");
+}
+
+async function connectLibrary() {
+  if (window.showDirectoryPicker) {
+    try {
+      const dir = await showDirectoryPicker({ mode: "read" });
+      LIB = [];
+      setImportStatus('<span class="spin"></span> Scanning ' + esc(dir.name) + '…');
+      await scanDir(dir, "", 0);
+      finishConnect(dir.name);
+    } catch(e) { if (e.name !== "AbortError") setImportStatus("Couldn't open folder: " + esc(e.message)); }
+  } else {
+    // Safari/Firefox fallback: folder upload
+    document.getElementById("dirImport").click();
+  }
+}
+
+async function scanDir(dir, prefix, depth) {
+  if (depth > 5) return;
+  for await (const entry of dir.values()) {
+    if (entry.kind === "file") {
+      if (entry.name.endsWith(".crate")) {
+        const label = "Serato ▸ " + prefix + entry.name.replace(/\.crate$/, "").replace(/%%/g, " ▸ ");
+        LIB.push({ label, load: async () => parseCrate(await (await entry.getFile()).arrayBuffer()) });
+      } else if (/\.xml$/i.test(entry.name)) {
+        await addRekordboxXML(await (await entry.getFile()).text(), entry.name);
+      }
+    } else if (entry.kind === "directory" && !entry.name.startsWith(".")) {
+      await scanDir(entry, prefix + entry.name + " ▸ ", depth + 1);
+    }
+  }
+}
+
+async function dirFallback(files) {
+  LIB = [];
+  for (const f of files) {
+    if (f.name.endsWith(".crate")) {
+      const label = "Serato ▸ " + (f.webkitRelativePath || f.name).replace(/\.crate$/, "").replace(/%%/g, " ▸ ");
+      LIB.push({ label, load: async () => parseCrate(await f.arrayBuffer()) });
+    } else if (/\.xml$/i.test(f.name)) {
+      await addRekordboxXML(await f.text(), f.name);
+    }
+  }
+  finishConnect("selected folder");
+  document.getElementById("dirImport").value = "";
+}
+
+function finishConnect(where) {
+  const sel = document.getElementById("crateSelect");
+  if (!LIB.length) {
+    sel.style.display = "none";
+    setImportStatus("No crates or rekordbox XML found in " + esc(where) + ". For Serato pick your <b>Music › _Serato_</b> folder; for rekordbox export your collection as XML first.");
+    return;
+  }
+  LIB.sort((a, b) => a.label.localeCompare(b.label));
+  sel.innerHTML = '<option value="">— choose a crate / playlist (' + LIB.length + ' found) —</option>' +
+    LIB.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join("");
+  sel.style.display = "block";
+  setImportStatus("✓ Connected — <b>" + LIB.length + "</b> crates/playlists found. Pick one from the dropdown.");
+}
+
+async function loadLibEntry(i) {
+  if (i === "") return;
+  const src = LIB[+i];
+  setImportStatus('<span class="spin"></span> Loading ' + esc(src.label) + '…');
+  try { appendLines(await src.load(), src.label); }
+  catch(e) { setImportStatus("Couldn't load " + esc(src.label) + ": " + esc(e.message)); }
+}
+
+// rekordbox collection XML (File › Export Collection in xml format)
+async function addRekordboxXML(text, fname) {
+  if (!text.includes("<DJ_PLAYLISTS")) return;
+  try {
+    const doc = new DOMParser().parseFromString(text, "text/xml");
+    const byId = {};
+    doc.querySelectorAll("COLLECTION > TRACK").forEach(t => {
+      const name = t.getAttribute("Name") || "", artist = t.getAttribute("Artist") || "";
+      if (name) byId[t.getAttribute("TrackID")] = artist ? name + " - " + artist : name;
+    });
+    const all = Object.values(byId);
+    if (all.length) LIB.push({ label: "rekordbox ▸ All Tracks (" + all.length + ")", load: async () => all });
+    doc.querySelectorAll('PLAYLISTS NODE[Type="1"]').forEach(n => {
+      const lines = [...n.querySelectorAll("TRACK")].map(t => byId[t.getAttribute("Key")]).filter(Boolean);
+      if (lines.length) LIB.push({ label: "rekordbox ▸ " + (n.getAttribute("Name") || fname) + " (" + lines.length + ")", load: async () => lines });
+    });
+  } catch(e) {}
+}
+
+/* ---------- single-file import ---------- */
+function importFile(file) {
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".crate")) {
+    file.arrayBuffer().then(buf => appendLines(parseCrate(buf), file.name));
+  } else {
+    file.text().then(async text => {
+      if (name.endsWith(".xml")) {
+        const before = LIB.length;
+        await addRekordboxXML(text, file.name);
+        if (LIB.length > before) finishConnect(file.name);
+        else setImportStatus("That XML doesn't look like a rekordbox collection export.");
+      }
+      else if (name.endsWith(".csv")) appendLines(parseCSV(text), file.name);
+      else if (name.endsWith(".m3u") || name.endsWith(".m3u8")) appendLines(parseM3U(text), file.name);
+      else appendLines(text.split("\n").map(l => l.trim()).filter(Boolean), file.name);
+    });
+  }
+  document.getElementById("fileImport").value = "";
+}
+
+// Serato .crate binary: TLV stream of [4-char tag][uint32 BE length][payload];
+// track paths are 'ptrk' entries encoded UTF-16BE inside 'otrk' containers.
+function parseCrate(buf) {
+  const dv = new DataView(buf), bytes = new Uint8Array(buf), out = [];
+  let i = 0;
+  while (i + 8 <= bytes.length) {
+    const tag = String.fromCharCode(bytes[i], bytes[i+1], bytes[i+2], bytes[i+3]);
+    if (!/^[a-z][a-z0-9]{3}$/i.test(tag)) { i++; continue; }
+    const len = dv.getUint32(i + 4);
+    if (len > bytes.length - i - 8) { i++; continue; }
+    if (tag === "ptrk") {
+      let s = "";
+      for (let j = i + 8; j + 1 < i + 8 + len; j += 2) s += String.fromCharCode((bytes[j] << 8) | bytes[j+1]);
+      out.push(pathToLine(s));
+      i += 8 + len;
+    } else if (tag === "otrk") {
+      i += 8;                      // descend into container
+    } else {
+      i += 8 + len;
+    }
+  }
+  return out;
+}
+
+// "Music/Crates/Bruno Mars - Uptown Funk (Clean).mp3" -> "Uptown Funk - Bruno Mars"
+function pathToLine(p) {
+  let base = p.split(/[\\\/]/).pop().replace(/\.[a-z0-9]{2,5}$/i, "").trim();
+  base = cleanTitle(base);
+  const parts = base.split(/\s+[-–—]\s+/);
+  if (parts.length >= 2) {
+    const artist = parts[0], title = parts.slice(1).join(" - ");
+    return cleanTitle(title) + " - " + cleanTitle(artist); // filenames are usually Artist - Title
+  }
+  return base;
+}
+
+// Serato history CSV export (has name/artist columns) or any similar CSV
+function parseCSV(text) {
+  const rows = text.split(/\r?\n/).map(csvSplit).filter(r => r.length > 1);
+  if (!rows.length) return [];
+  const head = rows[0].map(h => h.toLowerCase().trim());
+  let ti = head.findIndex(h => /^(name|title|song|track)/.test(h));
+  let ai = head.findIndex(h => /artist/.test(h));
+  if (ti === -1 && ai === -1) { ti = 0; ai = 1; } else rows.shift();
+  return rows.map(r => {
+    const t = (r[ti] || "").trim(), a = ai >= 0 ? (r[ai] || "").trim() : "";
+    return t ? (a ? t + " - " + a : t) : null;
+  });
+}
+function csvSplit(line) {
+  const out = []; let cur = "", q = false;
+  for (const c of line) {
+    if (c === '"') q = !q;
+    else if (c === "," && !q) { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur); return out;
+}
+
+function parseM3U(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^#EXTINF:[^,]*,(.+)$/);
+    if (m) {
+      const parts = m[1].split(/\s+[-–—]\s+/);
+      out.push(parts.length >= 2 ? parts.slice(1).join(" - ") + " - " + parts[0] : m[1].trim());
+    } else if (line.trim() && !line.startsWith("#") && /\.[a-z0-9]{2,5}$/i.test(line.trim())) {
+      out.push(pathToLine(line.trim()));
+    }
+  }
+  return out;
+}
+
+function swapLines() {
+  const ta = document.getElementById("batchInput");
+  ta.value = ta.value.split("\n").map(l => {
+    const p = l.split(/\s+[-–—]\s+/);
+    return p.length >= 2 ? p.slice(1).join(" - ") + " - " + p[0] : l;
+  }).join("\n");
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(lastReport).then(() => {
+    const b = document.getElementById("btnCopy");
+    b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy Report", 1500);
+  });
+}
+
+/* ---------- saved setlists / event profiles (localStorage) ---------- */
+function lsGet() { try { return JSON.parse(localStorage.getItem("cc_setlists") || "[]"); } catch(e) { return []; } }
+function lsSet(v) { try { localStorage.setItem("cc_setlists", JSON.stringify(v)); } catch(e) {} }
+
+function refreshSetlistSelect() {
+  const lists = lsGet(), sel = document.getElementById("savedSelect");
+  if (!lists.length) { sel.style.display = "none"; document.getElementById("btnDelList").style.display = "none"; return; }
+  sel.innerHTML = '<option value="">— load saved setlist —</option>' +
+    lists.map((s, i) => `<option value="${i}">${esc(s.name)} (${s.lines.split("\n").filter(Boolean).length} songs, ${new Date(s.savedAt).toLocaleDateString()})</option>`).join("");
+  sel.style.display = "block";
+  document.getElementById("btnDelList").style.display = "block";
+}
+
+function saveSetlist() {
+  const name = document.getElementById("setlistName").value.trim() || "Setlist " + new Date().toLocaleDateString();
+  const lists = lsGet().filter(s => s.name !== name);
+  let lines = document.getElementById("batchInput").value;
+  if (!lines.trim() && state.batch) lines = state.batch.map(x => x.L.raw).join("\n");
+  lists.unshift({ name, lines,
+    strict: strictLevel(), results: state.batch || null, savedAt: Date.now() });
+  lsSet(lists); refreshSetlistSelect();
+  setImportStatus("✓ Saved “" + esc(name) + "” — strictness and screening results included");
+}
+
+function loadSetlist(i) {
+  if (i === "") return;
+  const s = lsGet()[+i];
+  if (!s) return;
+  document.getElementById("setlistName").value = s.name;
+  document.getElementById("batchInput").value = s.lines;
+  setStrict(s.strict ?? 1);
+  if (s.results && s.results.length) {
+    state.batch = s.results; renderBatch();
+    document.getElementById("btnCopy").disabled = false;
+    setImportStatus("✓ Loaded “" + esc(s.name) + "” with saved results (no re-checking needed)");
+  } else {
+    setImportStatus("✓ Loaded “" + esc(s.name) + "” — hit Check Setlist to screen it");
+  }
+}
+
+function deleteSetlist() {
+  const sel = document.getElementById("savedSelect");
+  if (sel.value === "") { setImportStatus("Pick a saved setlist in the dropdown first, then hit 🗑"); return; }
+  const lists = lsGet(), name = lists[+sel.value].name;
+  lists.splice(+sel.value, 1); lsSet(lists); refreshSetlistSelect();
+  setImportStatus("Deleted “" + esc(name) + "”");
+}
+
+/* ---------- shareable link (results embedded in URL hash) ---------- */
+function shareLink() {
+  if (!state.batch || !state.batch.length) return;
+  const payload = { n: document.getElementById("setlistName").value.trim(), k: strictLevel(),
+    b: state.batch.map(({ L, verdict, via, guess, bpm, best }) => ({
+      s: L.song, a: L.artist, v: verdict, g: guess ? 1 : 0, vi: via || "", p: bpm || 0,
+      bn: best ? best.trackName : "", ba: best ? best.artistName : "", pu: best && best.previewUrl || "" })) };
+  const hash = "#r=" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  history.replaceState(null, "", hash);
+  const done = () => {
+    const b = document.getElementById("btnShare");
+    b.textContent = "Link copied ✓"; setTimeout(() => b.textContent = "🔗 Share Link", 2000);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, () => setImportStatus("Share link is in your address bar — copy it from there"));
+  else setImportStatus("Share link is in your address bar — copy it from there");
+}
+
+function loadFromHash() {
+  if (!location.hash.startsWith("#r=")) return;
+  try {
+    const p = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
+    document.getElementById("setlistName").value = p.n || "";
+    state.batch = p.b.map(x => ({
+      L: { song: x.s, artist: x.a, raw: x.s + (x.a ? " - " + x.a : "") },
+      verdict: x.v, guess: !!x.g, via: x.vi, bpm: x.p || null,
+      best: x.bn ? { trackName: x.bn, artistName: x.ba, previewUrl: x.pu || null } : null }));
+    document.getElementById("batchInput").value = p.b.map(x => x.s + (x.a ? " - " + x.a : "")).join("\n");
+    switchTab("batch");
+    setStrict(p.k ?? 1);   // updates slider UI and re-renders results
+    document.getElementById("btnCopy").disabled = false;
+    setImportStatus("✓ Shared results loaded" + (p.n ? " for “" + esc(p.n) + "”" : "") + " — no re-checking needed");
+  } catch(e) {}
+}
+
+/* ---------- printable report ---------- */
+function printReport() {
+  if (!state.batch || !state.batch.length) return;
+  const name = document.getElementById("setlistName").value.trim() || "Event Setlist";
+  const level = ["Cool Mom (lenient)", "Moderate", "Church Lady (strictest)"][strictLevel()];
+  const counts = { clean:0, editok:0, explicit:0, unknown:0 };
+  const showBpm = state.batch.some(x => x.bpm);
+  const rows = state.batch.map(({ L, verdict, best, via, guess, bpm }) => {
+    const ui = dispUI(verdict);
+    counts[guess && ui.cls === "clean" ? "editok" : ui.cls]++;
+    return `<tr><td>${esc(L.song)}</td><td>${esc(L.artist || (best ? best.artistName : ""))}</td>${showBpm ? `<td>${bpm || "—"}</td>` : ""}<td class="${ui.cls}">${ui.icon} ${ui.label}${guess ? " *" : ""}</td></tr>`;
+  }).join("");
+  const w = window.open("", "_blank");
+  w.document.write(`<!DOCTYPE html><html><head><title>CleanCheck Report — ${esc(name)}</title><style>
+    body{font-family:Georgia,serif;color:#111;max-width:720px;margin:40px auto;padding:0 20px}
+    h1{font-size:1.5rem;border-bottom:2px solid #111;padding-bottom:8px}
+    .meta{color:#555;font-size:.9rem;margin-bottom:20px}
+    table{width:100%;border-collapse:collapse;font-size:.85rem}
+    th{text-align:left;border-bottom:1.5px solid #111;padding:6px 8px}
+    td{padding:6px 8px;border-bottom:1px solid #ddd}
+    .clean{color:#15803d;font-weight:bold}.editok{color:#a16207;font-weight:bold}
+    .explicit{color:#b91c1c;font-weight:bold}.unknown{color:#1d4ed8;font-weight:bold}
+    .sum{margin:14px 0;font-size:.9rem}
+    .foot{margin-top:24px;color:#777;font-size:.75rem;border-top:1px solid #ddd;padding-top:10px}
+  </style></head><body>
+    <h1>Music Screening Report — ${esc(name)}</h1>
+    <div class="meta">Screened ${new Date().toLocaleString()} · Strictness: <b>${level}</b> · ${state.batch.length} songs</div>
+    <div class="sum"><span class="clean">${counts.clean} good to go</span> · <span class="editok">${counts.editok} caution</span> · <span class="explicit">${counts.explicit} blocked</span> · <span class="unknown">${counts.unknown} unverified</span></div>
+    <table><tr><th>Song</th><th>Artist</th>${showBpm ? "<th>BPM</th>" : ""}<th>Verdict</th></tr>${rows}</table>
+    <div class="foot">* = automated best-guess match, verified manually by DJ. Ratings sourced from Apple Music and Deezer official catalog explicit-content flags via CleanCheck.</div>
+    <script>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+function clearBatch() {
+  document.getElementById("batchInput").value = "";
+  document.getElementById("setlistName").value = "";
+  state.batch = null; state.filter = "all";
+  document.getElementById("batchResult").innerHTML = "";
+  document.getElementById("summary").classList.add("hidden");
+  document.getElementById("prog").style.display = "none";
+  ["btnCopy","btnShare","btnPrint"].forEach(id => document.getElementById(id).disabled = true);
+  setImportStatus("");
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+/* ---------- UI ---------- */
+function switchTab(t) {
+  document.getElementById("paneSingle").classList.toggle("hidden", t !== "single");
+  document.getElementById("paneBatch").classList.toggle("hidden", t !== "batch");
+  document.getElementById("tabSingle").classList.toggle("active", t === "single");
+  document.getElementById("tabBatch").classList.toggle("active", t === "batch");
+}
+["song","artist"].forEach(id => document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") checkSingle(); }));
+// keyboard shortcuts: "/" jumps to search, Esc stops preview audio
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === "/" && !typing) { e.preventDefault(); switchTab("single"); document.getElementById("song").focus(); }
+  if (e.key === "Escape" && ccAudio && !ccAudio.paused) { ccAudio.pause(); if (ccBtn) ccBtn.textContent = "▶"; }
+});
+strictChanged();        // init slider labels/description
+refreshSetlistSelect(); // show any saved setlists
+loadFromHash();         // restore shared results from URL if present
+</script>
+</body>
+</html>
